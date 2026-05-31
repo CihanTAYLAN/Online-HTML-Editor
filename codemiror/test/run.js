@@ -2,17 +2,25 @@
 
 var lint = require("./lint");
 
-var files = new (require('node-static').Server)();
+var fs = require('fs'), path = require('path');
+
+var mimeTypes = {
+  ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
+  ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png",
+  ".gif": "image/gif", ".jpg": "image/jpeg", ".woff": "font/woff", ".woff2": "font/woff2"
+};
 
 var server = require('http').createServer(function (req, res) {
-  req.addListener('end', function () {
-    files.serve(req, res, function (err/*, result */) {
-      if (err) {
-        console.error(err);
-        process.exit(1);
-      }
-    });
-  }).resume();
+  var urlPath = decodeURIComponent(req.url.split("?")[0]);
+  if (urlPath === "/") urlPath = "/index.html";
+  fs.readFile(path.join(process.cwd(), urlPath), function (err, data) {
+    if (err) {
+      console.error(err);
+      process.exit(1);
+    }
+    res.setHeader("Content-Type", mimeTypes[path.extname(urlPath)] || "application/octet-stream");
+    res.end(data);
+  });
 }).addListener('error', function (err) {
   throw err;
 }).listen(3000,(async () => {
